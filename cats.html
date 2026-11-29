@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Конструктор схрещування котів</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--tx:#1d1d22;--mu:#6b6b76;--bd:#dcd8cf;--ac:#c2571a;--acb:#fbe9dd;--ok:#2f7d4f;--ln:#e8e4da;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#18181c;--card:#222228;--tx:#ececf0;--mu:#9a9aa6;--bd:#3a3a44;--ac:#f08a4b;--acb:#3a2a1f;--ok:#6cc08c;--ln:#30303a}}
+:root[data-theme="dark"]{--bg:#18181c;--card:#222228;--tx:#ececf0;--mu:#9a9aa6;--bd:#3a3a44;--ac:#f08a4b;--acb:#3a2a1f;--ok:#6cc08c;--ln:#30303a}
+*{box-sizing:border-box}html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:.2em 0}h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mu);margin:0 0 14px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.tg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.tg button{border:0;background:var(--card);color:var(--tx);padding:9px 16px;font:inherit;cursor:pointer}
+.tg button.on{background:var(--ac);color:#fff}
+.par{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.p{text-align:center}.x{font-size:1.8rem;color:var(--mu)}
+.p svg{width:130px;height:130px}
+.ph{font-size:.88rem;color:var(--mu);min-height:2.6em}
+label{display:block;font-size:.85rem;margin:4px 0}
+select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);margin-left:4px}
+.rec{font-family:"Times New Roman",Georgia,serif;font-size:1.05rem;line-height:1.75;border-left:4px solid var(--ac);padding-left:14px}
+.rec b{font-weight:700}.rec .ln{display:block}
+.sc{overflow-x:auto}
+table.pn{border-collapse:collapse;margin:6px auto}
+.pn th,.pn td{border:1px solid var(--bd);padding:4px 8px;text-align:center;min-width:64px}
+.pn th{background:var(--acb);font-family:"Times New Roman",serif}
+.pn td svg{width:44px;height:44px;display:block;margin:0 auto}
+.pn td small{font-family:"Times New Roman",serif;font-size:.85rem}
+.cls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.k{border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center;background:var(--bg)}
+.k svg{width:100px;height:100px}
+.k .n{font-size:1.2rem;font-weight:700;color:var(--ac)}
+.k .g{font-family:"Times New Roman",serif;color:var(--mu);font-size:.9rem}
+.ch{display:inline-block;font-size:.76rem;border-radius:20px;padding:2px 9px;margin:2px;background:var(--acb);color:var(--tx);border:1px solid var(--bd)}
+.ch.new{background:var(--ac);color:#fff;border-color:var(--ac)}
+.ch.eq{border-color:var(--ok)}
+.ver{font-size:.8rem;margin-top:5px;color:var(--mu)}
+</style></head><body><main>
+<h1>🐈 Конструктор схрещування котів</h1>
+<p class="sub">Повне домінування · обери режим і генотипи батьків — решітка Пеннета, розщеплення та запис задачі з’являться автоматично.</p>
+<div class="tg"><button id="b1">Моногібридне</button><button id="b2">Дигібридне</button></div>
+<div class="card"><h2>Батьки (Р)</h2><div class="par" id="par"></div></div>
+<div class="card"><h2>Запис задачі</h2><div class="rec" id="rec"></div></div>
+<div class="card"><h2>Решітка Пеннета (F₁)</h2><div class="sc" id="pn"></div></div>
+<div class="card"><h2>Нащадки F₁ порівняно з батьками</h2><div class="cls" id="cls"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const S={m:1,mom:['Aa','Bb'],dad:['Aa','Bb']};
+const N=()=>S.m,LET=['A','B'];
+const TR=[['коротка шерсть','довга шерсть'],['чорне забарвлення','блакитне (сіре) забарвлення']];
+const ADJ=[['короткошерстий','довгошерстий'],['чорний','блакитний']];
+const NM=['шерсть','забарвлення'];
+const srt=x=>x.split('').sort().join('');
+const key=g=>g.slice(0,N()).map(x=>/[A-Z]/.test(x)?'D':'R').join('');
+const ptxt=k=>{const a=[];for(let i=N()-1;i>=0;i--)a.push(ADJ[i][k[i]=='D'?0:1]);return a.join(' ')};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function cat(k,s){const dom=N()==2?k[1]=='D':true,lg=k[0]=='R';
+const c=dom?'#2c2c33':'#8e9aab',h=dom?'#4a4a55':'#b3bdca';let r='';
+if(lg){for(let a=-10;a<=190;a+=17){const t=a*Math.PI/180;r+=`<circle cx="${50+38*Math.cos(t)}" cy="${56+31*Math.sin(t)}" r="11" fill="${c}"/>`}
+r+=`<polygon points="22,12 17,1 33,17" fill="${c}"/><polygon points="78,12 83,1 67,17" fill="${c}"/>`}
+return `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="18,42 24,8 46,28" fill="${c}"/><polygon points="82,42 76,8 54,28" fill="${c}"/>
+<polygon points="26,34 27,17 38,28" fill="#e58fa0"/><polygon points="74,34 73,17 62,28" fill="#e58fa0"/>${r}
+<ellipse cx="50" cy="56" rx="34" ry="29" fill="${c}"/><ellipse cx="50" cy="65" rx="12" ry="8" fill="${h}" opacity=".55"/>
+<ellipse cx="37" cy="52" rx="6" ry="7" fill="#e9b824"/><ellipse cx="63" cy="52" rx="6" ry="7" fill="#e9b824"/>
+<ellipse cx="37" cy="52" rx="2" ry="5.5" fill="#111"/><ellipse cx="63" cy="52" rx="2" ry="5.5" fill="#111"/>
+<circle cx="39" cy="49" r="1.4" fill="#fff"/><circle cx="65" cy="49" r="1.4" fill="#fff"/>
+<polygon points="46,61 54,61 50,66" fill="#e58fa0"/><path d="M50 66Q45 72 40 69M50 66Q55 72 60 69" stroke="#f4d6dc" stroke-width="1.2" fill="none"/>
+<g stroke="#f2f2f2" stroke-width=".9" opacity=".8"><path d="M32 64L10 60M32 67L10 70M68 64L90 60M68 67L90 70"/></g></svg>`}
+function gam(g){let r=[[]];for(let i=0;i<N();i++){const al=[...new Set(g[i].split(''))];r=r.flatMap(p=>al.map(a=>[...p,a]))}return r}
+const sel=(p,i)=>`<label>${LET[i]}${LET[i].toLowerCase()} · ${NM[i]}: <select data-p="${p}" data-i="${i}">${[LET[i]+LET[i],LET[i]+LET[i].toLowerCase(),LET[i].toLowerCase()+LET[i].toLowerCase()].map(o=>`<option${S[p][i]==o?' selected':''}>${o}</option>`).join('')}</select></label>`;
+function ratio(o){const v=o.map(x=>x[1]),g=v.reduce(gcd);return v.map(x=>x/g).join(':')}
+function render(){
+const n=N(),M=S.mom.slice(0,n),D=S.dad.slice(0,n),mk=key(M),dk=key(D);
+$('b1').className=n==1?'on':'';$('b2').className=n==2?'on':'';
+const pc=(p,sym,G,k)=>`<div class="p"><b>${sym} ${p}</b>${cat(k)}<div class="ph"><b>${G.join('')}</b><br>${ptxt(k)}</div>${[...Array(n).keys()].map(i=>sel(p=='мати'?'mom':'dad',i)).join('')}</div>`;
+$('par').innerHTML=pc('мати','♀',M,mk)+'<div class="x">×</div>'+pc('батько','♂',D,dk);
+const mg=gam(M),dg=gam(D),tot=mg.length*dg.length;
+const cells=mg.map(m=>dg.map(d=>m.map((a,i)=>srt(a+d[i]))));
+const gt={},ph={};
+cells.flat().forEach(c=>{const g=c.join(''),k=key(c);gt[g]=(gt[g]||0)+1;ph[k]=ph[k]||{n:0,g:{}};ph[k].n++;ph[k].g[g]=1});
+const gE=Object.entries(gt).sort((a,b)=>a[0]<b[0]?-1:1),pE=Object.entries(ph).map(([k,v])=>[k,v.n,Object.keys(v.g)]).sort((a,b)=>a[0]<b[0]?-1:1);
+// record
+let dano='';for(let i=0;i<n;i++)dano+=`<span class="ln">${LET[i]} – ${TR[i][0]}, ${LET[i].toLowerCase()} – ${TR[i][1]} (повне домінування, гени ${n==2?'не зчеплені':'в одній парі гомологічних хромосом'}).</span>`;
+const gs=a=>a.map(x=>x.join('')).join(', ');
+$('rec').innerHTML=`<span class="ln"><b>Дано:</b></span>${dano}
+<span class="ln"><b>Знайти:</b> F₁ — генотипи, фенотипи, розщеплення.</span>
+<span class="ln"><b>Р:</b> ♀ ${M.join('')} × ♂ ${D.join('')}</span>
+<span class="ln">&nbsp;&nbsp;&nbsp;&nbsp;(${ptxt(mk)}) &nbsp; (${ptxt(dk)})</span>
+<span class="ln"><b>G:</b> ♀ ${gs(mg)} &nbsp;;&nbsp; ♂ ${gs(dg)}</span>
+<span class="ln"><b>F₁:</b> ${gE.map(([g,c])=>`${c} ${g}`).join(' ; ')} &nbsp;(усього ${tot})</span>
+<span class="ln">${pE.map(([k,c,gl])=>`${gl.join(', ')} — ${ptxt(k)}`).join('<br>')}</span>
+<span class="ln"><b>Розщеплення за фенотипом:</b> ${ratio(pE)}${pE.length>1?'':' (одноманітність)'}</span>
+<span class="ln"><b>Розщеплення за генотипом:</b> ${ratio(gE)}</span>
+<span class="ln"><b>Відповідь:</b> ${pE.map(([k,c])=>`${ptxt(k)} — ${c}/${tot} (${Math.round(c/tot*100)}%)`).join('; ')}.</span>`;
+// punnett
+let t=`<table class="pn"><tr><th>♀ \\ ♂</th>${dg.map(d=>`<th>${d.join('')}</th>`).join('')}</tr>`;
+mg.forEach((m,r)=>{t+=`<tr><th>${m.join('')}</th>`+dg.map((d,c)=>{const cl=cells[r][c];return `<td>${cat(key(cl))}<small>${cl.join('')}</small></td>`}).join('')+'</tr>'});
+$('pn').innerHTML=t+'</table>';
+// classes
+$('cls').innerHTML=pE.map(([k,c,gl])=>{
+const ver=k==mk&&k==dk?'точна копія обох батьків':k==mk?'схоже на ♀ матір':k==dk?'схоже на ♂ батька':'нова комбінація — відрізняється від обох';
+let chips='';for(let i=0;i<n;i++){const a=mk[i]==k[i],b=dk[i]==k[i];
+chips+=a&&b?`<span class="ch eq">${NM[i]}: як в обох</span>`:a?`<span class="ch">${NM[i]}: як у ♀</span>`:b?`<span class="ch">${NM[i]}: як у ♂</span>`:`<span class="ch new">${NM[i]}: нова ознака</span>`}
+return `<div class="k">${cat(k)}<div class="n">${c}/${tot} · ${Math.round(c/tot*100)}%</div><div><b>${ptxt(k)}</b></div><div class="g">${gl.join(', ')}</div><div class="ver">${ver}</div><div>${chips}</div></div>`}).join('');
+}
+$('b1').onclick=()=>{S.m=1;render()};$('b2').onclick=()=>{S.m=2;render()};
+document.addEventListener('change',e=>{const s=e.target;if(s.dataset&&s.dataset.p){S[s.dataset.p][+s.dataset.i]=s.value;render()}});
+render();
+</script></body></html>
