@@ -87,6 +87,7 @@ svg.out .car{animation-play-state:paused}
 .rot{transform-box:fill-box;transform-origin:center;animation:spin 1.6s linear infinite;animation-play-state:paused}
 svg.windy .rot{animation-play-state:running}
 @keyframes spin{to{transform:rotate(360deg)}}
+.bf{transform:scaleY(0);transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s}
 .panel{transition:filter .6s}
 svg:not(.sunny) .panel{filter:brightness(.45) saturate(.6)}
 .wheel{transform-box:fill-box;transform-origin:center;animation:spin 2.5s linear infinite}
@@ -99,13 +100,13 @@ svg[data-sky=drought] .river{transform:scaleY(.45)}
 <body>
 <div class="wrap">
 <h1>💡 Еко-Мер: Засвіти місто!</h1>
-<p class="sub">Збудуй станції з чистою енергією й не дай місту згаснути!</p>
+<p class="sub">Збудуй станції з чистою енергією й не дай місту згаснути! Зайва енергія заряджає батарейки, а поки світло горить, місто платить тобі монети 🪙.</p>
 <div class="grid">
 <div>
 <div class="stats">
 <div class="chip">🪙 <span id="coins">100</span><small>монет</small></div>
 <div class="chip" id="enChip">⚡ <span id="en">0</span> / <span id="need">100</span><small>енергія зараз</small><div class="bar"><i id="bar"></i></div></div>
-<div class="chip">🔋 <span id="res">0</span><small>запас</small></div>
+<div class="chip">🔋 <span id="res">0</span> / <span id="cap">0</span><small id="bst">батарейок немає</small><div class="bar"><i id="bbar"></i></div></div>
 </div>
 <div class="mapbox">
 <svg id="map" viewBox="0 0 800 450" data-sky="day" role="img" aria-label="Мультяшне місто з будинками, школою, річкою та пагорбами"></svg>
@@ -136,11 +137,11 @@ const KINDS=[
 ];
 const ADVICE={
  day:'Вдень не вистачає енергії. Додай ☀️ сонячні станції, 💨 вітряки або 🔋 батарейки.',
- night:'Уночі сонце й вітер сплять. Збудуй 💧 ГЕС і більше 🔋 батарейок про запас.',
+ night:'Уночі сонце й вітер сплять. Потрібні 💧 ГЕС і повні 🔋 батарейки.',
  drought:'У спеку ГЕС слабшає. Додай 🔋 батарейки або ☀️ та 💨 станції.',
  winter:'Взимку потрібно 120 ⚡. Додай більше станцій і 🔋 батарейок.'
 };
-const st={coins:100,sun:0,wind:0,hydro:0,batt:0,sc:'day',busy:false};
+const st={coins:100,sun:0,wind:0,hydro:0,batt:0,sc:'day',busy:false,charge:0,lit:false,mode:'',sup:0,tk:0};
 const $=id=>document.getElementById(id);
 const svg=$('map');
 
@@ -151,7 +152,7 @@ const BS=[470,520,570,620,670,720].map(x=>[x,300]);
 function house(x,c){return `<rect x="${x}" y="250" width="50" height="45" fill="${c}"/><polygon points="${x-6},250 ${x+25},225 ${x+56},250" fill="#c0503a"/><rect class="win" x="${x+8}" y="262" width="11" height="11" rx="2"/><rect class="win" x="${x+31}" y="262" width="11" height="11" rx="2"/><rect x="${x+19}" y="276" width="12" height="19" fill="#7a4a2a"/>`}
 function wind(x,y){return `<g class="slot wind"><rect x="${x-2}" y="${y-44}" width="4" height="44" fill="#fff" stroke="#9aa7b8"/><g class="rot"><line x1="${x-22}" y1="${y-44}" x2="${x+22}" y2="${y-44}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><line x1="${x}" y1="${y-66}" x2="${x}" y2="${y-22}" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><circle cx="${x}" cy="${y-44}" r="5" fill="#e5484d"/></g>`}
 function sol(x,y){return `<g class="slot sun"><rect x="${x+16}" y="${y+14}" width="4" height="8" fill="#555"/><rect class="panel" x="${x}" y="${y}" width="36" height="16" rx="2" fill="#2a5db0" stroke="#fff" stroke-width="2"/><path d="M${x+12} ${y}v16M${x+24} ${y}v16M${x} ${y+8}h36" stroke="#fff" stroke-width="1"/></g>`}
-function bat(x,y){return `<g class="slot batt"><rect x="${x+8}" y="${y}" width="8" height="5" fill="#2a8f50"/><rect x="${x}" y="${y+4}" width="24" height="28" rx="5" fill="#3ccf6b" stroke="#1d7a3f" stroke-width="2"/><text x="${x+12}" y="${y+25}" font-size="16" text-anchor="middle">⚡</text></g>`}
+function bat(x,y){return `<g class="slot batt"><rect x="${x+8}" y="${y}" width="8" height="5" fill="#2a8f50"/><rect x="${x}" y="${y+4}" width="24" height="28" rx="5" fill="#264d36" stroke="#1d7a3f" stroke-width="2"/><rect class="bf" x="${x+3}" y="${y+7}" width="18" height="22" rx="3" fill="#3ccf6b"/><text x="${x+12}" y="${y+24}" font-size="14" text-anchor="middle">⚡</text></g>`}
 let s='';
 s+=`<rect class="sky" width="800" height="300"/>`;
 s+=`<g class="stars" fill="#fff"><circle cx="60" cy="30" r="2"/><circle cx="240" cy="50" r="2"/><circle cx="330" cy="25" r="2"/><circle cx="450" cy="60" r="2"/><circle cx="560" cy="30" r="2"/><circle cx="760" cy="40" r="2"/><circle cx="640" cy="90" r="2"/></g>`;
@@ -180,7 +181,16 @@ svg.innerHTML=s;
 const slots={sun:[...svg.querySelectorAll('.slot.sun')],wind:[...svg.querySelectorAll('.slot.wind')],batt:[...svg.querySelectorAll('.slot.batt')],hydro:[...svg.querySelectorAll('.slot.hydro')]};
 
 /* ---- логіка ---- */
-function calc(id){const c=SC[id];const prod=st.sun*25*c.sun+st.wind*25*c.wind+st.hydro*c.hy;const bat=st.batt*25;return{prod,bat,total:prod+bat,need:c.need,ok:prod+bat>=c.need}}
+function calc(id){const c=SC[id];const prod=st.sun*25*c.sun+st.wind*25*c.wind+st.hydro*c.hy;return{prod,need:c.need,net:prod-c.need}}
+/* Один «крок часу» (півсекунди): надлишок заряджає батарейки, нестачу покриває заряд */
+const K=0.1;
+function step(income){
+ const r=calc(st.sc),cap=st.batt*25;st.charge=Math.min(st.charge,cap);
+ if(r.net>=0){st.lit=true;const add=Math.min(cap-st.charge,r.net*K);st.charge+=add;st.mode=add>0.01?'charge':'idle';st.sup=r.need}
+ else{const draw=-r.net*K;if(st.charge>=draw){st.charge-=draw;st.lit=true;st.mode='drain';st.sup=r.need}else{st.charge=0;st.lit=false;st.mode='empty';st.sup=r.prod}}
+ if(income&&st.lit&&++st.tk%2===0)st.coins++;
+ render();return st.lit;
+}
 let over=null,overT=0;
 function say(t){over=t;clearTimeout(overT);overT=setTimeout(()=>{over=null;render()},2800);render()}
 function buy(k,d){
@@ -191,18 +201,21 @@ function buy(k,d){
 }
 function cause(id,r){
  if(!st.sun&&!st.wind&&!st.hydro&&!st.batt)return 'Привіт! Я Лампочка-Енерджик 💡. Місту потрібно '+r.need+' ⚡. Побудуй станції!';
- if(id==='night')return 'Ой! Настала ніч, і сонячні панелі заснули! Вітру теж немає 😴 Потрібні ГЕС і батарейки!';
- if(id==='drought')return 'Ой! Річка обміліла, і ГЕС ледь працює 🌵 Не вистачає '+(r.need-r.total)+' ⚡';
- if(id==='winter')return 'Ой! Усі увімкнули обігрівачі ❄️ Тепер потрібно 120 ⚡, а бракує '+(r.need-r.total)+' ⚡';
- return 'Ой! Енергії замало 😮 Не вистачає '+(r.need-r.total)+' ⚡. Добудуй станції!';
+ const pre=st.batt>0?'Запас 🔋 закінчився! ':'',def=r.need-r.prod;
+ if(id==='night')return 'Ой! '+pre+'Настала ніч, і сонячні панелі заснули! Вітру теж немає 😴 Потрібні ГЕС і заряджені батарейки!';
+ if(id==='drought')return 'Ой! '+pre+'Річка обміліла, і ГЕС ледь працює 🌵 Станції дають на '+def+' ⚡ менше, ніж треба.';
+ if(id==='winter')return 'Ой! '+pre+'Усі увімкнули обігрівачі ❄️ Потрібно 120 ⚡, а станції дають на '+def+' ⚡ менше.';
+ return 'Ой! '+pre+'Енергії замало 😮 Станції дають на '+def+' ⚡ менше, ніж треба. Добудуй їх!';
 }
 function render(){
- const c=SC[st.sc],r=calc(st.sc);
- svg.dataset.sky=st.sc;svg.classList.toggle('out',!r.ok);svg.classList.toggle('windy',!!c.wind&&st.wind>0);svg.classList.toggle('sunny',!!c.sun);
+ st.charge=Math.min(st.charge,st.batt*25);const c=SC[st.sc],r=calc(st.sc),cap=st.batt*25,f=cap?st.charge/cap:0;
+ svg.dataset.sky=st.sc;svg.classList.toggle('out',!st.lit);svg.classList.toggle('windy',!!c.wind&&st.wind>0);svg.classList.toggle('sunny',!!c.sun);
  for(const k in slots)slots[k].forEach((g,i)=>g.classList.toggle('on',i<st[k]));
- $('coins').textContent=st.coins;$('en').textContent=r.prod;$('need').textContent=r.need;$('res').textContent=r.bat;
- $('bar').style.width=Math.min(100,r.total/r.need*100)+'%';$('enChip').classList.toggle('bad',!r.ok);
- $('say').textContent=over||(r.ok?'Ура! У місті світло! '+['✨','🎉','😎'][st.sc.length%3]+' Енергії з запасом: '+r.total+' ⚡':cause(st.sc,r));
+ $('coins').textContent=st.coins;$('en').textContent=Math.round(st.sup);$('need').textContent=r.need;$('res').textContent=Math.round(st.charge);$('cap').textContent=cap;
+ $('bst').textContent=!cap?'батарейок немає':st.mode==='charge'?'⬆ заряджається':st.mode==='drain'?'⬇ віддає енергію':st.charge<1?'порожні':'повні';
+ $('bbar').style.width=f*100+'%';slots.batt.forEach(g=>g.querySelector('.bf').style.transform='scaleY('+f+')');
+ $('bar').style.width=Math.min(100,st.sup/r.need*100)+'%';$('enChip').classList.toggle('bad',!st.lit);
+ $('say').textContent=over||(st.lit?(st.mode==='drain'?'Світло горить завдяки батарейкам 🔋 Але запас тане. Дивись на шкалу!':st.mode==='charge'?'Ура! Світло є, а зайва енергія заряджає батарейки 🔋':'Ура! У місті світло! ✨'):cause(st.sc,r));
  document.querySelectorAll('[data-sc]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.sc===st.sc);b.disabled=st.busy});
  KINDS.forEach(K=>{$('n-'+K.k).textContent=st[K.k];$('a-'+K.k).disabled=st.busy||st[K.k]>=K.max||st.coins<K.cost;$('d-'+K.k).disabled=st.busy||st[K.k]===0});
  $('exam').disabled=st.busy;$('reset').disabled=st.busy;
@@ -211,29 +224,30 @@ $('weather').innerHTML=ORDER.map(id=>`<button class="wbtn" data-sc="${id}" aria-
 $('cards').innerHTML=KINDS.map(K=>`<div class="card"><div class="ic">${K.e}</div><div><h3>${K.n}</h3><p>🪙 ${K.cost} монет · ${K.out}</p></div><p style="grid-column:2">💬 ${K.hint}</p><div class="row"><button class="b del" id="d-${K.k}">− Знести</button><span class="cnt" id="n-${K.k}">0</span><button class="b add" id="a-${K.k}">+ Побудувати</button></div></div>`).join('');
 KINDS.forEach(K=>{$('a-'+K.k).onclick=()=>buy(K.k,1);$('d-'+K.k).onclick=()=>buy(K.k,-1)});
 document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{st.sc=b.dataset.sc;render()});
-$('reset').onclick=()=>{Object.assign(st,{coins:100,sun:0,wind:0,hydro:0,batt:0,sc:'day'});render()};
+$('reset').onclick=()=>{Object.assign(st,{coins:100,sun:0,wind:0,hydro:0,batt:0,sc:'day',charge:0,lit:false,mode:'',sup:0,tk:0});render()};
 
 /* ---- іспит ---- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('exam').onclick=async()=>{
  st.busy=true;const res=[];
- for(const id of ORDER){st.sc=id;render();await sleep(2000);res.push({id,r:calc(id)})}
+ for(const id of ORDER){st.sc=id;let ok=true;for(let i=0;i<4;i++){if(!step(false))ok=false;await sleep(500)}res.push({id,ok})}
  st.busy=false;render();finish(res);
 };
 function confetti(){const cols=['#ffc83d','#e5484d','#2f7bf5','#22a559','#8a6df1','#ff8fb1'];
  for(let i=0;i<90;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%6];d.style.animationDuration=(2+Math.random()*2.5)+'s';d.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),5500)}}
 function finish(res){
- const bad=res.filter(x=>!x.r.ok),good=res.length-bad.length;
+ const bad=res.filter(x=>!x.ok),good=res.length-bad.length;
  const stars=bad.length===0?3:good>=3?2:good>=2?1:0;
  const star=[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">⭐</span>`).join('');
  let h;
  if(!bad.length){h=`<div style="font-size:64px">🏆</div><h2>Ти — Супер Еко-Мер!</h2><div class="stars">${star}</div><p>Місто не згасло жодного разу, навіть уночі, у спеку й узимку. Чиста енергія перемогла!</p>`;confetti()}
- else h=`<div style="font-size:64px">🌃</div><h2>Майже вийшло!</h2><div class="stars">${star}</div><p>Світло зникло ${bad.length===1?'в одному випробуванні':'у випробуваннях: '+bad.length}:</p><ul>${bad.map(x=>`<li><b>${SC[x.id].e} ${SC[x.id].n}</b>: бракувало ${x.r.need-x.r.total} ⚡. ${ADVICE[x.id]}</li>`).join('')}</ul>`;
+ else h=`<div style="font-size:64px">🌃</div><h2>Майже вийшло!</h2><div class="stars">${star}</div><p>Світло зникло ${bad.length===1?'в одному випробуванні':'у випробуваннях: '+bad.length}:</p><ul>${bad.map(x=>`<li><b>${SC[x.id].e} ${SC[x.id].n}</b>: світло гасло. ${ADVICE[x.id]}</li>`).join('')}</ul><p>🔋 Перед іспитом дай батарейкам зарядитися в сонячний день: стеж за шкалою запасу.</p>`;
  h+=`<button class="exam" id="ok" style="margin-top:8px">${bad.length?'Добудувати місто':'Ура! Грати ще'}</button>`;
  $('mc').innerHTML=h;$('modal').hidden=false;$('ok').focus();
  $('ok').onclick=()=>{$('modal').hidden=true;if(!bad.length){$('reset').click()}};
 }
 render();
+setInterval(()=>{if(!st.busy)step(true)},500);
 </script>
 </body>
 </html>
