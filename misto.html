@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Еко-Мер: Засвіти місто!</title>
+<meta name="claude:search" content="Освітня гра українською для учнів 5 класу про альтернативні джерела енергії. Гравець будує сонячні станції, вітряки, ГЕС і батарейки в мультяшному місті та проходить погодні випробування. Яскравий симулятор на кшталт міського будівничого з SVG-анімацією, блекаутом і конфетті.">
+<style>
+:root{--bg:#e6f6ff;--card:#fff;--ink:#1d2b4a;--muted:#55678a;--line:#bfdcf3;--green:#22a559;--gold:#ffc83d;--red:#e5484d;--blue:#2f7bf5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1730;--card:#1a2444;--ink:#f2f6ff;--muted:#a8b7dc;--line:#31416f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1730;--card:#1a2444;--ink:#f2f6ff;--muted:#a8b7dc;--line:#31416f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-size:17px;line-height:1.35}
+.wrap{max-width:1180px;margin:0 auto;padding:12px}
+h1{margin:4px 0 2px;font-size:clamp(26px,5vw,40px);font-weight:900;letter-spacing:.2px}
+.sub{margin:0 0 10px;color:var(--muted);font-size:17px}
+.grid{display:grid;gap:14px}
+@media(min-width:960px){.grid{grid-template-columns:1.45fr 1fr;align-items:start}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.chip{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:8px 10px;font-weight:800;font-size:clamp(14px,2.6vw,19px);text-align:center}
+.chip small{display:block;color:var(--muted);font-weight:600;font-size:13px}
+.bar{height:12px;border-radius:8px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .5s,background .3s}
+.chip.bad .bar i{background:var(--red)}
+.mapbox{position:relative;border:5px solid var(--card);border-radius:24px;overflow:hidden;box-shadow:0 0 0 3px var(--line)}
+svg{display:block;width:100%;height:auto}
+.helper{position:absolute;left:8px;top:8px;display:flex;gap:8px;align-items:flex-start;max-width:78%}
+.lamp{font-size:clamp(34px,7vw,56px);filter:drop-shadow(0 0 8px #ffd84a);animation:bob 1.6s ease-in-out infinite}
+.bubble{background:#fffbe6;color:#3b2f00;border:3px solid #ffc83d;border-radius:16px;padding:8px 12px;font-weight:700;font-size:clamp(13px,2.5vw,17px)}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
+.weather{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+@media(min-width:600px){.weather{grid-template-columns:repeat(4,1fr)}}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+.wbtn{background:var(--card);border:4px solid var(--line);border-radius:20px;padding:10px 6px;font-weight:800;min-height:104px}
+.wbtn .e{display:block;font-size:38px}
+.wbtn small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.wbtn[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
+.wbtn[aria-pressed="true"] small{color:#e8f0ff}
+.exam{width:100%;margin-top:12px;background:var(--green);color:#fff;font-weight:900;font-size:clamp(20px,4vw,28px);padding:16px;border-radius:22px;box-shadow:0 6px 0 #167a41}
+.exam:active{transform:translateY(4px);box-shadow:0 2px 0 #167a41}
+button:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:4px solid var(--line);border-radius:22px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.card .ic{font-size:46px;grid-row:span 2}
+.card h3{margin:0;font-size:20px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card .row{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-top:6px}
+.b{flex:1;font-weight:900;font-size:18px;padding:12px 6px;border-radius:16px;color:#fff;min-height:52px}
+.add{background:var(--blue);box-shadow:0 4px 0 #1b56b3}
+.del{background:#8a6df1;box-shadow:0 4px 0 #5f45bf}
+.cnt{min-width:54px;text-align:center;font-size:26px;font-weight:900}
+.reset{background:none;text-decoration:underline;color:var(--muted);font-size:16px;padding:8px}
+.modal{position:fixed;inset:0;background:rgba(10,15,40,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.mc{background:var(--card);border-radius:28px;padding:24px;max-width:460px;text-align:center;border:6px solid var(--gold)}
+.mc h2{font-size:30px;margin:6px 0}
+.stars{font-size:48px;letter-spacing:4px}
+.stars .off{filter:grayscale(1);opacity:.35}
+.mc ul{text-align:left;padding-left:20px;margin:8px 0}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* map */
+.sky{transition:fill 1s}
+svg[data-sky=day] .sky{fill:#8fd6ff}svg[data-sky=drought] .sky{fill:#ffd88a}svg[data-sky=night] .sky{fill:#16224f}svg[data-sky=winter] .sky{fill:#5b4a8c}
+.ground{fill:#5fc46b;transition:fill 1s}
+svg[data-sky=drought] .ground{fill:#d6bd62}svg[data-sky=winter] .ground{fill:#eef6ff}svg[data-sky=night] .ground{fill:#2e7d4a}
+.sunC,.moonC,.stars,.snow{opacity:0;transition:opacity 1s}
+svg[data-sky=day] .sunC,svg[data-sky=drought] .sunC{opacity:1}
+svg[data-sky=night] .moonC,svg[data-sky=winter] .moonC,svg[data-sky=night] .stars{opacity:1}
+svg[data-sky=winter] .snow{opacity:1}
+.snow circle{animation:snowf 4s linear infinite}
+@keyframes snowf{from{transform:translateY(-20px)}to{transform:translateY(470px)}}
+.cloud{animation:cl 40s linear infinite alternate}
+@keyframes cl{to{transform:translateX(120px)}}
+.dark{opacity:0;transition:opacity .8s;pointer-events:none}
+svg[data-sky=night] .dark{opacity:.25}svg[data-sky=winter] .dark{opacity:.15}svg.out .dark{opacity:.62}
+.win{fill:#ffd84a;filter:drop-shadow(0 0 3px #ffd84a);transition:fill .6s}
+svg.out .win{fill:#2b3452;filter:none}
+.car{animation:driveR 9s linear infinite}.car.l{animation:driveL 11s linear infinite}
+@keyframes driveR{from{transform:translateX(-70px)}to{transform:translateX(870px)}}
+@keyframes driveL{from{transform:translateX(870px)}to{transform:translateX(-70px)}}
+svg.out .car{animation-play-state:paused}
+.slot{opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:50% 100%;transition:opacity .4s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.slot.on{opacity:1;transform:scale(1)}
+.rot{transform-box:fill-box;transform-origin:center;animation:spin 1.6s linear infinite;animation-play-state:paused}
+svg.windy .rot{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.panel{transition:filter .6s}
+svg:not(.sunny) .panel{filter:brightness(.45) saturate(.6)}
+.wheel{transform-box:fill-box;transform-origin:center;animation:spin 2.5s linear infinite}
+svg[data-sky=drought] .wheel{animation-duration:7s}
+.river{transform-box:fill-box;transform-origin:50% 100%;transition:transform 1s}
+svg[data-sky=drought] .river{transform:scaleY(.45)}
+@media(prefers-reduced-motion:reduce){.cloud,.car,.snow circle,.lamp,.wheel,.rot{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💡 Еко-Мер: Засвіти місто!</h1>
+<p class="sub">Збудуй станції з чистою енергією й не дай місту згаснути!</p>
+<div class="grid">
+<div>
+<div class="stats">
+<div class="chip">🪙 <span id="coins">100</span><small>монет</small></div>
+<div class="chip" id="enChip">⚡ <span id="en">0</span> / <span id="need">100</span><small>енергія зараз</small><div class="bar"><i id="bar"></i></div></div>
+<div class="chip">🔋 <span id="res">0</span><small>запас</small></div>
+</div>
+<div class="mapbox">
+<svg id="map" viewBox="0 0 800 450" data-sky="day" role="img" aria-label="Мультяшне місто з будинками, школою, річкою та пагорбами"></svg>
+<div class="helper"><div class="lamp">💡</div><div class="bubble" id="say"></div></div>
+</div>
+<div class="weather" id="weather"></div>
+<button class="exam" id="exam">✅ Перевірити моє місто!</button>
+<div style="text-align:center"><button class="reset" id="reset">↺ Почати спочатку</button></div>
+</div>
+<div id="cards"></div>
+</div>
+</div>
+<div class="modal" id="modal" hidden><div class="mc" id="mc"></div></div>
+
+<script>
+const SC={
+ day:{n:'Сонячний вітряний день',e:'🌤️',d:'Усе працює!',need:100,sun:1,wind:1,hy:40},
+ night:{n:'Тиха ніч',e:'🌙',d:'Без сонця й вітру',need:100,sun:0,wind:0,hy:40},
+ drought:{n:'Спека і посуха',e:'🌵',d:'ГЕС дає лише 20',need:100,sun:1,wind:1,hy:20},
+ winter:{n:'Зимовий вечір',e:'❄️',d:'Потрібно 120 ⚡',need:120,sun:0,wind:1,hy:40}
+};
+const ORDER=['day','night','drought','winter'];
+const KINDS=[
+ {k:'sun',e:'☀️',n:'Сонячна станція',cost:20,out:'дає 25 ⚡',max:5,hint:'Працює тільки вдень, коли світить сонце'},
+ {k:'wind',e:'💨',n:'Вітряк',cost:25,out:'дає 25 ⚡',max:4,hint:'Крутиться, коли дме вітер'},
+ {k:'hydro',e:'💧',n:'Гідростанція (ГЕС)',cost:40,out:'дає 40 ⚡',max:1,hint:'Працює завжди, поки в річці є вода. Тільки 1 на місто!'},
+ {k:'batt',e:'🔋',n:'Супер-батарейка',cost:15,out:'запас 25 ⚡',max:6,hint:'Зберігає енергію про запас на ніч або безвітряну погоду'}
+];
+const ADVICE={
+ day:'Вдень не вистачає енергії. Додай ☀️ сонячні станції, 💨 вітряки або 🔋 батарейки.',
+ night:'Уночі сонце й вітер сплять. Збудуй 💧 ГЕС і більше 🔋 батарейок про запас.',
+ drought:'У спеку ГЕС слабшає. Додай 🔋 батарейки або ☀️ та 💨 станції.',
+ winter:'Взимку потрібно 120 ⚡. Додай більше станцій і 🔋 батарейок.'
+};
+const st={coins:100,sun:0,wind:0,hydro:0,batt:0,sc:'day',busy:false};
+const $=id=>document.getElementById(id);
+const svg=$('map');
+
+/* ---- намалювати місто ---- */
+const WS=[[70,262],[150,240],[600,252],[690,240]];
+const SS=[50,130,210,290,370].map(x=>[x,306]);
+const BS=[470,520,570,620,670,720].map(x=>[x,300]);
+function house(x,c){return `<rect x="${x}" y="250" width="50" height="45" fill="${c}"/><polygon points="${x-6},250 ${x+25},225 ${x+56},250" fill="#c0503a"/><rect class="win" x="${x+8}" y="262" width="11" height="11" rx="2"/><rect class="win" x="${x+31}" y="262" width="11" height="11" rx="2"/><rect x="${x+19}" y="276" width="12" height="19" fill="#7a4a2a"/>`}
+function wind(x,y){return `<g class="slot wind"><rect x="${x-2}" y="${y-44}" width="4" height="44" fill="#fff" stroke="#9aa7b8"/><g class="rot"><line x1="${x-22}" y1="${y-44}" x2="${x+22}" y2="${y-44}" stroke="#fff" stroke-width="5" stroke-linecap="round"/><line x1="${x}" y1="${y-66}" x2="${x}" y2="${y-22}" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><circle cx="${x}" cy="${y-44}" r="5" fill="#e5484d"/></g>`}
+function sol(x,y){return `<g class="slot sun"><rect x="${x+16}" y="${y+14}" width="4" height="8" fill="#555"/><rect class="panel" x="${x}" y="${y}" width="36" height="16" rx="2" fill="#2a5db0" stroke="#fff" stroke-width="2"/><path d="M${x+12} ${y}v16M${x+24} ${y}v16M${x} ${y+8}h36" stroke="#fff" stroke-width="1"/></g>`}
+function bat(x,y){return `<g class="slot batt"><rect x="${x+8}" y="${y}" width="8" height="5" fill="#2a8f50"/><rect x="${x}" y="${y+4}" width="24" height="28" rx="5" fill="#3ccf6b" stroke="#1d7a3f" stroke-width="2"/><text x="${x+12}" y="${y+25}" font-size="16" text-anchor="middle">⚡</text></g>`}
+let s='';
+s+=`<rect class="sky" width="800" height="300"/>`;
+s+=`<g class="stars" fill="#fff"><circle cx="60" cy="30" r="2"/><circle cx="240" cy="50" r="2"/><circle cx="330" cy="25" r="2"/><circle cx="450" cy="60" r="2"/><circle cx="560" cy="30" r="2"/><circle cx="760" cy="40" r="2"/><circle cx="640" cy="90" r="2"/></g>`;
+s+=`<g class="sunC"><circle cx="690" cy="70" r="46" fill="#ffe27a" opacity=".4"/><circle cx="690" cy="70" r="30" fill="#ffd028"/></g>`;
+s+=`<g class="moonC"><path d="M120 46a24 24 0 1 0 24 30a19 19 0 1 1-24-30z" fill="#f6f1c9"/></g>`;
+s+=`<g class="cloud" fill="#fff" opacity=".9"><ellipse cx="300" cy="70" rx="36" ry="14"/><ellipse cx="325" cy="62" rx="24" ry="14"/><ellipse cx="480" cy="110" rx="30" ry="11"/></g>`;
+s+=`<path d="M0 295Q100 170 260 295Z" fill="#46a85a"/><path d="M500 295Q650 150 800 295Z" fill="#3d9a52"/><path d="M230 295Q330 215 430 295Z" fill="#4fb263"/>`;
+s+=`<rect class="ground" y="285" width="800" height="165"/>`;
+s+=`<rect y="350" width="800" height="22" fill="#5b6475"/><path d="M0 361H800" stroke="#fff" stroke-width="2" stroke-dasharray="14 12"/>`;
+s+=`<rect y="392" width="800" height="58" fill="#8a6a3c"/><rect class="river" y="392" width="800" height="58" fill="#3aa8e8"/><path d="M0 410q20-8 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" stroke="#bfe6ff" stroke-width="3" fill="none" opacity=".7"/>`;
+[40,110].forEach((x,i)=>s+=house(x,['#ffd9a0','#ffb4a2'][i]));
+s+=`<rect x="190" y="240" width="100" height="55" fill="#ffe08a"/><polygon points="184,240 240,212 296,240" fill="#b5483a"/><rect x="238" y="195" width="3" height="20" fill="#555"/><polygon points="241,195 256,201 241,207" fill="#e5484d"/>`;
+[0,1,2,3].forEach(i=>s+=`<rect class="win" x="${200+i*22}" y="252" width="12" height="12" rx="2"/>`);
+s+=`<rect x="230" y="274" width="20" height="21" fill="#7a4a2a"/><text x="240" y="238" font-size="10" font-weight="800" text-anchor="middle" fill="#7a3b00">ШКОЛА</text>`;
+[320,395,470].forEach((x,i)=>s+=house(x,['#bde0fe','#c7f0c8','#ffd9a0'][i]));
+[[570,'#2f9e4f'],[750,'#2f9e4f'],[780,'#3cb35f']].forEach(([x,c])=>s+=`<rect x="${x-3}" y="268" width="6" height="27" fill="#7a4a2a"/><circle cx="${x}" cy="262" r="18" fill="${c}"/>`);
+WS.forEach(([x,y])=>s+=wind(x,y));
+SS.forEach(([x,y])=>s+=sol(x,y));
+BS.forEach(([x,y])=>s+=bat(x,y));
+s+=`<g class="slot hydro"><rect x="365" y="376" width="70" height="32" fill="#9aa7b8" stroke="#6c7a8e" stroke-width="2"/><polygon points="360,376 400,356 440,376" fill="#6c7a8e"/><text x="400" y="398" font-size="18" text-anchor="middle">⚡</text><g class="wheel"><circle cx="400" cy="420" r="15" fill="none" stroke="#6b4a2a" stroke-width="4"/><path d="M400 405v30M385 420h30M389 409l22 22M411 409l-22 22" stroke="#6b4a2a" stroke-width="3"/></g></g>`;
+s+=`<g class="car"><rect x="0" y="352" width="30" height="10" rx="4" fill="#e5484d"/><rect x="7" y="347" width="15" height="7" rx="3" fill="#ffb3b3"/><circle cx="7" cy="362" r="3" fill="#222"/><circle cx="23" cy="362" r="3" fill="#222"/></g>`;
+s+=`<g class="car l" style="animation-delay:-4s"><rect x="0" y="362" width="30" height="9" rx="4" fill="#2f7bf5"/><rect x="7" y="357" width="15" height="7" rx="3" fill="#b8d4ff"/><circle cx="7" cy="371" r="3" fill="#222"/><circle cx="23" cy="371" r="3" fill="#222"/></g>`;
+s+=`<g class="snow" fill="#fff">`+[40,120,200,290,380,470,560,650,740].map((x,i)=>`<circle cx="${x}" cy="0" r="3" style="animation-delay:-${i*.45}s"/>`).join('')+`</g>`;
+s+=`<rect class="dark" width="800" height="450" fill="#030816"/>`;
+svg.innerHTML=s;
+const slots={sun:[...svg.querySelectorAll('.slot.sun')],wind:[...svg.querySelectorAll('.slot.wind')],batt:[...svg.querySelectorAll('.slot.batt')],hydro:[...svg.querySelectorAll('.slot.hydro')]};
+
+/* ---- логіка ---- */
+function calc(id){const c=SC[id];const prod=st.sun*25*c.sun+st.wind*25*c.wind+st.hydro*c.hy;const bat=st.batt*25;return{prod,bat,total:prod+bat,need:c.need,ok:prod+bat>=c.need}}
+let over=null,overT=0;
+function say(t){over=t;clearTimeout(overT);overT=setTimeout(()=>{over=null;render()},2800);render()}
+function buy(k,d){
+ const K=KINDS.find(x=>x.k===k);
+ if(d>0){if(st[k]>=K.max)return say('Тут більше не вмістити! 🙂');if(st.coins<K.cost)return say('Не вистачає монет 🪙. Спробуй дешевшу станцію!');st[k]++;st.coins-=K.cost}
+ else if(st[k]>0){st[k]--;st.coins+=K.cost}
+ render()
+}
+function cause(id,r){
+ if(!st.sun&&!st.wind&&!st.hydro&&!st.batt)return 'Привіт! Я Лампочка-Енерджик 💡. Місту потрібно '+r.need+' ⚡. Побудуй станції!';
+ if(id==='night')return 'Ой! Настала ніч, і сонячні панелі заснули! Вітру теж немає 😴 Потрібні ГЕС і батарейки!';
+ if(id==='drought')return 'Ой! Річка обміліла, і ГЕС ледь працює 🌵 Не вистачає '+(r.need-r.total)+' ⚡';
+ if(id==='winter')return 'Ой! Усі увімкнули обігрівачі ❄️ Тепер потрібно 120 ⚡, а бракує '+(r.need-r.total)+' ⚡';
+ return 'Ой! Енергії замало 😮 Не вистачає '+(r.need-r.total)+' ⚡. Добудуй станції!';
+}
+function render(){
+ const c=SC[st.sc],r=calc(st.sc);
+ svg.dataset.sky=st.sc;svg.classList.toggle('out',!r.ok);svg.classList.toggle('windy',!!c.wind&&st.wind>0);svg.classList.toggle('sunny',!!c.sun);
+ for(const k in slots)slots[k].forEach((g,i)=>g.classList.toggle('on',i<st[k]));
+ $('coins').textContent=st.coins;$('en').textContent=r.prod;$('need').textContent=r.need;$('res').textContent=r.bat;
+ $('bar').style.width=Math.min(100,r.total/r.need*100)+'%';$('enChip').classList.toggle('bad',!r.ok);
+ $('say').textContent=over||(r.ok?'Ура! У місті світло! '+['✨','🎉','😎'][st.sc.length%3]+' Енергії з запасом: '+r.total+' ⚡':cause(st.sc,r));
+ document.querySelectorAll('[data-sc]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.sc===st.sc);b.disabled=st.busy});
+ KINDS.forEach(K=>{$('n-'+K.k).textContent=st[K.k];$('a-'+K.k).disabled=st.busy||st[K.k]>=K.max||st.coins<K.cost;$('d-'+K.k).disabled=st.busy||st[K.k]===0});
+ $('exam').disabled=st.busy;$('reset').disabled=st.busy;
+}
+$('weather').innerHTML=ORDER.map(id=>`<button class="wbtn" data-sc="${id}" aria-pressed="false"><span class="e">${SC[id].e}</span>${SC[id].n}<small>${SC[id].d}</small></button>`).join('');
+$('cards').innerHTML=KINDS.map(K=>`<div class="card"><div class="ic">${K.e}</div><div><h3>${K.n}</h3><p>🪙 ${K.cost} монет · ${K.out}</p></div><p style="grid-column:2">💬 ${K.hint}</p><div class="row"><button class="b del" id="d-${K.k}">− Знести</button><span class="cnt" id="n-${K.k}">0</span><button class="b add" id="a-${K.k}">+ Побудувати</button></div></div>`).join('');
+KINDS.forEach(K=>{$('a-'+K.k).onclick=()=>buy(K.k,1);$('d-'+K.k).onclick=()=>buy(K.k,-1)});
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{st.sc=b.dataset.sc;render()});
+$('reset').onclick=()=>{Object.assign(st,{coins:100,sun:0,wind:0,hydro:0,batt:0,sc:'day'});render()};
+
+/* ---- іспит ---- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+$('exam').onclick=async()=>{
+ st.busy=true;const res=[];
+ for(const id of ORDER){st.sc=id;render();await sleep(2000);res.push({id,r:calc(id)})}
+ st.busy=false;render();finish(res);
+};
+function confetti(){const cols=['#ffc83d','#e5484d','#2f7bf5','#22a559','#8a6df1','#ff8fb1'];
+ for(let i=0;i<90;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%6];d.style.animationDuration=(2+Math.random()*2.5)+'s';d.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),5500)}}
+function finish(res){
+ const bad=res.filter(x=>!x.r.ok),good=res.length-bad.length;
+ const stars=bad.length===0?3:good>=3?2:good>=2?1:0;
+ const star=[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">⭐</span>`).join('');
+ let h;
+ if(!bad.length){h=`<div style="font-size:64px">🏆</div><h2>Ти — Супер Еко-Мер!</h2><div class="stars">${star}</div><p>Місто не згасло жодного разу, навіть уночі, у спеку й узимку. Чиста енергія перемогла!</p>`;confetti()}
+ else h=`<div style="font-size:64px">🌃</div><h2>Майже вийшло!</h2><div class="stars">${star}</div><p>Світло зникло ${bad.length===1?'в одному випробуванні':'у випробуваннях: '+bad.length}:</p><ul>${bad.map(x=>`<li><b>${SC[x.id].e} ${SC[x.id].n}</b>: бракувало ${x.r.need-x.r.total} ⚡. ${ADVICE[x.id]}</li>`).join('')}</ul>`;
+ h+=`<button class="exam" id="ok" style="margin-top:8px">${bad.length?'Добудувати місто':'Ура! Грати ще'}</button>`;
+ $('mc').innerHTML=h;$('modal').hidden=false;$('ok').focus();
+ $('ok').onclick=()=>{$('modal').hidden=true;if(!bad.length){$('reset').click()}};
+}
+render();
+</script>
+</body>
+</html>
